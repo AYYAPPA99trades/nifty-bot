@@ -39,8 +39,6 @@ TELEGRAM_CHAT_IDS = [
 ]
 
 IST = pytz.timezone('Asia/Kolkata')
-TARGET_PTS = 30.0
-SL_PTS = 30.0
 
 def send_telegram(message, admin_only=False):
     target_chats = [TELEGRAM_CHAT_IDS[0]] if admin_only else TELEGRAM_CHAT_IDS
@@ -155,18 +153,29 @@ def get_daily_levels():
         print(f"Pivot calculation error: {e}")
         return 0.0, 0.0, 0.0, 0.0, 0.0
 
-def calculate_heikin_ashi(df):
-    ha_df = pd.DataFrame(index=df.index)
-    ha_df['Close'] = (df['Open'] + df['High'] + df['Low'] + df['Close']) / 4.0
+def get_3min_candles():
+    """Fetches 1m Nifty data and resamples cleanly into 3-minute OHLC candles."""
+    df_1m = yf.download('^NSEI', period='5d', interval='1m', progress=False)
+    if df_1m.empty:
+        return pd.DataFrame()
 
-    ha_open = [df['Open'].iloc[0]]
-    for i in range(1, len(df)):
-        ha_open.append((ha_open[i-1] + ha_df['Close'].iloc[i-1]) / 2.0)
-    ha_df['Open'] = ha_open
+    if isinstance(df_1m.columns, pd.MultiIndex):
+        df_1m.columns = df_1m.columns.get_level_values(0)
 
-    ha_df['High'] = pd.concat([df['High'], ha_df['Open'], ha_df['Close']], axis=1).max(axis=1)
-    ha_df['Low'] = pd.concat([df['Low'], ha_df['Open'], ha_df['Close']], axis=1).min(axis=1)
-    return ha_df
+    if df_1m.index.tz is None:
+        df_1m.index = df_1m.index.tz_localize('UTC').tz_convert(IST)
+    else:
+        df_1m.index = df_1m.index.tz_convert(IST)
+
+    # Resample 1m into 3m candles aligned to market open (09:15)
+    df_3m = df_1m.resample('3min', origin='start_day', offset='15min').agg({
+        'Open': 'first',
+        'High': 'max',
+        'Low': 'min',
+        'Close': 'last'
+    }).dropna()
+
+    return df_3m, round(float(df_1m['Close'].iloc[-1]), 2)
 
 def generate_pdf(report_type="Daily"):
     today_str = datetime.now(IST).strftime("%Y-%m-%d")
@@ -270,7 +279,7 @@ Market session time allathathinaal bot automatically exit aavunnu."""
 
     # Session active confirmation alert
     active_msg = f"""🟢 *TRADING SESSION ACTIVE*
-Strategy: SAS VIP ALERT (2-Min)
+Strategy: SAS VIP ALERT (3-Min Trend Engine)
 Scanning signals from 09:30 AM till 03:00 PM."""
     send_telegram(active_msg, admin_only=True)
 
@@ -308,31 +317,29 @@ Scanning signals from 09:30 AM till 03:00 PM."""
         # Strict 09:30 AM to 03:00 PM - Signal tracking window
         if "09:30" <= current_time_str < "15:00":
             try:
-                df = yf.download('^NSEI', period='5d', interval='2m', progress=False)
-                if not df.empty and len(df) >= 30:
-                    if isinstance(df.columns, pd.MultiIndex):
-                        df.columns = df.columns.get_level_values(0)
+                df_3m, ltp = get_3min_candles()
+                if not df_3m.empty and len(df_3m) >= 30:
+                    # Calculate 9 EMA, 21 EMA, RSI (14), and ATR (14)
+                    df_3m['ema_9'] = ta.trend.ema_indicator(df_3m['Close'], window=9)
+                    df_3m['ema_21'] = ta.trend.ema_indicator(df_3m['Close'], window=21)
+                    df_3m['rsi'] = ta.momentum.rsi(df_3m['Close'], window=14)
+                    df_3m['atr'] = ta.volatility.average_true_range(
+                        df_3m['High'], df_3m['Low'], df_3m['Close'], window=14
+                    )
 
-                    # Convert candle timestamp to IST & filter out pre-09:30 candles
-                    if df.index.tz is None:
-                        df.index = df.index.tz_localize('UTC').tz_convert(IST)
-                    else:
-                        df.index = df.index.tz_convert(IST)
+                    # Use completed 3-min candle (-2) vs previous completed candle (-3)
+                    curr_bar = df_3m.iloc[-2]
+                    prev_bar = df_3m.iloc[-3]
+                    candle_dt = df_3m.index[-2]
 
-                    candle_dt = df.index[-1]
                     candle_date_str = candle_dt.strftime("%Y-%m-%d")
                     candle_time_str = candle_dt.strftime("%H:%M")
-
-                    ha_df = calculate_heikin_ashi(df)
-                    df['ema_21'] = ta.trend.ema_indicator(df['Close'], window=21)
-
-                    curr_ha = ha_df.iloc[-1]
-                    prev_ha = ha_df.iloc[-2]
-                    curr_raw = df.iloc[-1]
-
-                    ltp = round(curr_raw['Close'], 2)
-                    ema_21_val = round(curr_raw['ema_21'], 2)
                     bar_time = str(candle_dt)
+
+                    atr_val = float(curr_bar['atr']) if not np.isnan(curr_bar['atr']) else 15.0
+                    # Dynamic SL = 1.5x ATR (clamped between 15 and 35 pts), Target = 2x SL (1:2 RR)
+                    sl_pts = round(min(max(atr_val * 1.5, 15.0), 35.0), 2)
+                    target_pts = round(sl_pts * 2.0, 2)
 
                     trade = state.get("trade")
 
@@ -345,31 +352,34 @@ Scanning signals from 09:30 AM till 03:00 PM."""
 
                     buy_trigger = (
                         is_valid_signal_time
-                        and curr_ha['Close'] > curr_ha['Open']
-                        and np.isclose(curr_ha['Low'], curr_ha['Open'], atol=2.0)
-                        and ltp > ema_21_val
-                        and prev_ha['Close'] <= prev_ha['Open']
+                        and prev_bar['ema_9'] <= prev_bar['ema_21']
+                        and curr_bar['ema_9'] > curr_bar['ema_21']
+                        and curr_bar['rsi'] > 55.0
+                        and ltp > curr_bar['ema_9']
                         and state.get("last_signal_time") != bar_time
                     )
 
                     sell_trigger = (
                         is_valid_signal_time
-                        and curr_ha['Close'] < curr_ha['Open']
-                        and np.isclose(curr_ha['High'], curr_ha['Open'], atol=2.0)
-                        and ltp < ema_21_val
-                        and prev_ha['Close'] >= prev_ha['Open']
+                        and prev_bar['ema_9'] >= prev_bar['ema_21']
+                        and curr_bar['ema_9'] < curr_bar['ema_21']
+                        and curr_bar['rsi'] < 45.0
+                        and ltp < curr_bar['ema_9']
                         and state.get("last_signal_time") != bar_time
                     )
 
                     # ----- ACTIVE TRADE MONITORING -----
                     if trade:
+                        t_pts = trade.get('target_pts', 30.0)
+                        s_pts = trade.get('sl_pts', 15.0)
+
                         if trade['type'] == "BUY":
                             if ltp >= trade['target']:
                                 pnl = round(ltp - trade['entry'], 2)
-                                log_trade({"date": today_date_str, "time": current_time_str, "type": "BUY", "entry": trade['entry'], "exit": ltp, "reason": "Target 30 Hit", "pnl": pnl})
+                                log_trade({"date": today_date_str, "time": current_time_str, "type": "BUY", "entry": trade['entry'], "exit": ltp, "reason": f"Target (+{t_pts} pts) Hit", "pnl": pnl})
                                 state['trade'] = None
                                 save_state(state)
-                                target_msg = f"""🎯 *TARGET HIT (+30 PTS) (BUY)*
+                                target_msg = f"""🎯 *TARGET HIT (+{t_pts} PTS) (BUY)*
 
 💰 Exit Price: `{ltp}`
 📈 PnL: `+{pnl} pts` 🚀"""
@@ -377,10 +387,10 @@ Scanning signals from 09:30 AM till 03:00 PM."""
 
                             elif ltp <= trade['sl']:
                                 pnl = round(ltp - trade['entry'], 2)
-                                log_trade({"date": today_date_str, "time": current_time_str, "type": "BUY", "entry": trade['entry'], "exit": ltp, "reason": "Stop Loss 30 Hit", "pnl": pnl})
+                                log_trade({"date": today_date_str, "time": current_time_str, "type": "BUY", "entry": trade['entry'], "exit": ltp, "reason": f"Stop Loss (-{s_pts} pts) Hit", "pnl": pnl})
                                 state['trade'] = None
                                 save_state(state)
-                                sl_msg = f"""🛑 *STOP LOSS HIT (-30 PTS) (BUY)*
+                                sl_msg = f"""🛑 *STOP LOSS HIT (-{s_pts} PTS) (BUY)*
 
 Exit Price: `{ltp}`
 📉 PnL: `{pnl} pts`"""
@@ -389,10 +399,10 @@ Exit Price: `{ltp}`
                         elif trade['type'] == "SELL":
                             if ltp <= trade['target']:
                                 pnl = round(trade['entry'] - ltp, 2)
-                                log_trade({"date": today_date_str, "time": current_time_str, "type": "SELL", "entry": trade['entry'], "exit": ltp, "reason": "Target 30 Hit", "pnl": pnl})
+                                log_trade({"date": today_date_str, "time": current_time_str, "type": "SELL", "entry": trade['entry'], "exit": ltp, "reason": f"Target (+{t_pts} pts) Hit", "pnl": pnl})
                                 state['trade'] = None
                                 save_state(state)
-                                target_msg = f"""🎯 *TARGET HIT (+30 PTS) (SELL)*
+                                target_msg = f"""🎯 *TARGET HIT (+{t_pts} PTS) (SELL)*
 
 💰 Exit Price: `{ltp}`
 📈 PnL: `+{pnl} pts` 🚀"""
@@ -400,10 +410,10 @@ Exit Price: `{ltp}`
 
                             elif ltp >= trade['sl']:
                                 pnl = round(trade['entry'] - ltp, 2)
-                                log_trade({"date": today_date_str, "time": current_time_str, "type": "SELL", "entry": trade['entry'], "exit": ltp, "reason": "Stop Loss 30 Hit", "pnl": pnl})
+                                log_trade({"date": today_date_str, "time": current_time_str, "type": "SELL", "entry": trade['entry'], "exit": ltp, "reason": f"Stop Loss (-{s_pts} pts) Hit", "pnl": pnl})
                                 state['trade'] = None
                                 save_state(state)
-                                sl_msg = f"""🛑 *STOP LOSS HIT (-30 PTS) (SELL)*
+                                sl_msg = f"""🛑 *STOP LOSS HIT (-{s_pts} PTS) (SELL)*
 
 Exit Price: `{ltp}`
 📉 PnL: `{pnl} pts`"""
@@ -412,9 +422,16 @@ Exit Price: `{ltp}`
                     # ----- ENTRY TRIGGER -----
                     if state.get("trade") is None and is_valid_signal_time:
                         if buy_trigger:
-                            target = round(ltp + TARGET_PTS, 2)
-                            sl = round(ltp - SL_PTS, 2)
-                            state['trade'] = {"type": "BUY", "entry": ltp, "target": target, "sl": sl}
+                            target = round(ltp + target_pts, 2)
+                            sl = round(ltp - sl_pts, 2)
+                            state['trade'] = {
+                                "type": "BUY",
+                                "entry": ltp,
+                                "target": target,
+                                "sl": sl,
+                                "target_pts": target_pts,
+                                "sl_pts": sl_pts
+                            }
                             state['last_signal_time'] = bar_time
                             state['today_trade_count'] = state.get("today_trade_count", 0) + 1
                             save_state(state)
@@ -422,15 +439,22 @@ Exit Price: `{ltp}`
                             b_msg = f"""🟢 *NEW SIGNAL: BUY NIFTY (Trade #{trade_no})*
 
 🔹 Entry Price: `{ltp}`
-🎯 Target (+30): `{target}`
-🛑 Stop Loss (-30): `{sl}`
+🎯 Target (+{target_pts} pts): `{target}`
+🛑 Stop Loss (-{sl_pts} pts): `{sl}`
 📊 Strategy: SAS VIP ALERT"""
                             send_telegram(b_msg)
 
                         elif sell_trigger:
-                            target = round(ltp - TARGET_PTS, 2)
-                            sl = round(ltp + SL_PTS, 2)
-                            state['trade'] = {"type": "SELL", "entry": ltp, "target": target, "sl": sl}
+                            target = round(ltp - target_pts, 2)
+                            sl = round(ltp + sl_pts, 2)
+                            state['trade'] = {
+                                "type": "SELL",
+                                "entry": ltp,
+                                "target": target,
+                                "sl": sl,
+                                "target_pts": target_pts,
+                                "sl_pts": sl_pts
+                            }
                             state['last_signal_time'] = bar_time
                             state['today_trade_count'] = state.get("today_trade_count", 0) + 1
                             save_state(state)
@@ -438,8 +462,8 @@ Exit Price: `{ltp}`
                             s_msg = f"""🔴 *NEW SIGNAL: SELL NIFTY (Trade #{trade_no})*
 
 🔹 Entry Price: `{ltp}`
-🎯 Target (-30): `{target}`
-🛑 Stop Loss (+30): `{sl}`
+🎯 Target (-{target_pts} pts): `{target}`
+🛑 Stop Loss (+{sl_pts} pts): `{sl}`
 📊 Strategy: SAS VIP ALERT"""
                             send_telegram(s_msg)
 
