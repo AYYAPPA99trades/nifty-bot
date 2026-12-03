@@ -1645,5 +1645,41 @@
         "exit": 25597.5,
         "reason": "Stop Loss 30 Hit",
         "pnl": -31.25
+    },
+    {
+        "date": "2026-12-03",
+        "time": "10:07",
+        "type": "SELL",
+        "entry": 25630.2,
+        "exit": 25596.25,
+        "reason": "Target 30 Hit",
+        "pnl": 33.95
+    },
+    {
+        "date": "2026-12-03",
+        "time": "10:28",
+        "type": "SELL",
+        "entry": 25594.85,
+        "exit": 25626.5,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -31.65
+    },
+    {
+        "date": "2026-12-03",
+        "time": "10:30",
+        "type": "BUY",
+        "entry": 25626.5,
+        "exit": 25595.4,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -31.1
+    },
+    {
+        "date": "2026-12-03",
+        "time": "11:00",
+        "type": "SELL",
+        "entry": 25579.35,
+        "exit": 25612.05,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -32.7
     }
 ]
