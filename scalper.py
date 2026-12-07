@@ -177,13 +177,4 @@ def generate_pdf(report_type="Daily"):
         with open(DATA_LOG_FILE, "r") as f:
             all_trades = json.load(f)
             if report_type == "Daily":
-                trades = [t for t in all_trades if t.get('date') == today_str]
-            else:
-                curr_month = datetime.now(IST).strftime("%Y-%m")
-                trades = [t for t in all_trades if str(t.get('date', '')).startswith(curr_month)]
-
-    doc = SimpleDocTemplate(pdf_filename, pagesize=letter)
-    styles = getSampleStyleSheet()
-    elements = [
-        Paragraph("<b>SAS VIP ALERT</b>", styles['Title']),
-        Paragraph(f"<b>{report_type} Performance Report ({today_str})</b>", styles['Heading
+                trades = [t for t in all_trades if t.get
