@@ -41,7 +41,6 @@ TELEGRAM_CHAT_IDS = [
 IST = pytz.timezone('Asia/Kolkata')
 TARGET_PTS = 30.0
 SL_PTS = 30.0
-NIFTY_LOT_SIZE = 65
 
 def send_telegram(message, admin_only=False):
     target_chats = [TELEGRAM_CHAT_IDS[0]] if admin_only else TELEGRAM_CHAT_IDS
@@ -153,28 +152,4 @@ def get_daily_levels():
         s2 = pivot - (h - l)
         return round(pivot, 2), round(r1, 2), round(r2, 2), round(s1, 2), round(s2, 2)
     except Exception as e:
-        print(f"Pivot calculation error: {e}")
-        return 0.0, 0.0, 0.0, 0.0, 0.0
-
-def calculate_heikin_ashi(df):
-    ha_df = pd.DataFrame(index=df.index)
-    ha_df['Close'] = (df['Open'] + df['High'] + df['Low'] + df['Close']) / 4.0
-
-    ha_open = [df['Open'].iloc[0]]
-    for i in range(1, len(df)):
-        ha_open.append((ha_open[i-1] + ha_df['Close'].iloc[i-1]) / 2.0)
-    ha_df['Open'] = ha_open
-
-    ha_df['High'] = pd.concat([df['High'], ha_df['Open'], ha_df['Close']], axis=1).max(axis=1)
-    ha_df['Low'] = pd.concat([df['Low'], ha_df['Open'], ha_df['Close']], axis=1).min(axis=1)
-    return ha_df
-
-def generate_pdf(report_type="Daily"):
-    today_str = datetime.now(IST).strftime("%Y-%m-%d")
-    pdf_filename = f"{report_type}_Report_{today_str}.pdf"
-    trades = []
-    if os.path.exists(DATA_LOG_FILE):
-        with open(DATA_LOG_FILE, "r") as f:
-            all_trades = json.load(f)
-            if report_type == "Daily":
-                trades = [t for t in all_trades if t.get
+        print(f"Pivot calculation
