@@ -1681,23 +1681,5 @@
         "exit": 25711.7,
         "reason": "Stop Loss (-25.0 pts) Hit",
         "pnl": -26.95
-    },
-    {
-        "date": "2026-12-07",
-        "time": "11:02",
-        "type": "SELL",
-        "entry": 25728.5,
-        "exit": 25763.7,
-        "reason": "Stop Loss (-32.73 pts) Hit",
-        "pnl": -35.2
-    },
-    {
-        "date": "2026-12-07",
-        "time": "11:30",
-        "type": "BUY",
-        "entry": 25779.45,
-        "exit": 25743.8,
-        "reason": "Stop Loss (-30.02 pts) Hit",
-        "pnl": -35.65
     }
 ]
