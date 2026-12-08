@@ -1690,5 +1690,104 @@
         "exit": 25802.5,
         "reason": "Target 30 Hit",
         "pnl": 42.35
+    },
+    {
+        "date": "2026-12-08",
+        "time": "10:08",
+        "type": "BUY",
+        "entry": 25958.05,
+        "exit": 25988.3,
+        "reason": "Target 30 Hit",
+        "pnl": 30.25
+    },
+    {
+        "date": "2026-12-08",
+        "time": "10:52",
+        "type": "BUY",
+        "entry": 26069.1,
+        "exit": 26103.2,
+        "reason": "Target 30 Hit",
+        "pnl": 34.1
+    },
+    {
+        "date": "2026-12-08",
+        "time": "11:28",
+        "type": "BUY",
+        "entry": 26097.15,
+        "exit": 26130.55,
+        "reason": "Target 30 Hit",
+        "pnl": 33.4
+    },
+    {
+        "date": "2026-12-08",
+        "time": "11:54",
+        "type": "BUY",
+        "entry": 26108.1,
+        "exit": 26076.85,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -31.25
+    },
+    {
+        "date": "2026-12-08",
+        "time": "13:01",
+        "type": "SELL",
+        "entry": 26029.25,
+        "exit": 25991.8,
+        "reason": "Target 30 Hit",
+        "pnl": 37.45
+    },
+    {
+        "date": "2026-12-08",
+        "time": "13:13",
+        "type": "SELL",
+        "entry": 26013.4,
+        "exit": 26072.0,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -58.6
+    },
+    {
+        "date": "2026-12-08",
+        "time": "13:35",
+        "type": "SELL",
+        "entry": 26013.15,
+        "exit": 25979.35,
+        "reason": "Target 30 Hit",
+        "pnl": 33.8
+    },
+    {
+        "date": "2026-12-08",
+        "time": "14:04",
+        "type": "BUY",
+        "entry": 26008.55,
+        "exit": 25973.7,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -34.85
+    },
+    {
+        "date": "2026-12-08",
+        "time": "14:21",
+        "type": "SELL",
+        "entry": 25979.45,
+        "exit": 25948.5,
+        "reason": "Target 30 Hit",
+        "pnl": 30.95
+    },
+    {
+        "date": "2026-12-08",
+        "time": "14:29",
+        "type": "SELL",
+        "entry": 25961.35,
+        "exit": 25991.6,
+        "reason": "Stop Loss 30 Hit",
+        "pnl": -30.25
+    },
+    {
+        "date": "2026-12-08",
+        "time": "15:00",
+        "type": "SELL",
+        "entry": 25973.75,
+        "exit": 25961.9,
+        "reason": "Intraday Auto Square-off (3:00 PM)",
+        "pnl": 11.85
     }
 ]
