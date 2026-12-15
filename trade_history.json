@@ -2122,5 +2122,23 @@
         "exit": 25852.65,
         "reason": "Intraday Auto Square-off (3:00 PM)",
         "pnl": -13.0
+    },
+    {
+        "date": "2026-12-15",
+        "time": "11:50",
+        "type": "BUY",
+        "entry": 25865.6,
+        "exit": 25878.4,
+        "reason": "Opposite Trend Reversal Exit",
+        "pnl": 12.8
+    },
+    {
+        "date": "2026-12-15",
+        "time": "14:45",
+        "type": "BUY",
+        "entry": 25951.05,
+        "exit": 25926.9,
+        "reason": "Opposite Trend Reversal Exit",
+        "pnl": -24.15
     }
 ]
