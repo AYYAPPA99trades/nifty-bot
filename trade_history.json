@@ -2293,5 +2293,32 @@
         "exit": 25290.7,
         "reason": "Opposite Trend Reversal Exit",
         "pnl": 12.85
+    },
+    {
+        "date": "2026-12-28",
+        "time": "13:30",
+        "type": "SELL",
+        "entry": 25305.65,
+        "exit": 25313.75,
+        "reason": "Opposite Trend Reversal Exit",
+        "pnl": -8.1
+    },
+    {
+        "date": "2026-12-28",
+        "time": "13:40",
+        "type": "BUY",
+        "entry": 25313.75,
+        "exit": 25290.85,
+        "reason": "Opposite Trend Reversal Exit",
+        "pnl": -22.9
+    },
+    {
+        "date": "2026-12-28",
+        "time": "14:54",
+        "type": "BUY",
+        "entry": 25309.25,
+        "exit": 25345.7,
+        "reason": "ATR Target Hit (+33.72)",
+        "pnl": 36.45
     }
 ]
