@@ -2320,5 +2320,14 @@
         "exit": 25345.7,
         "reason": "ATR Target Hit (+33.72)",
         "pnl": 36.45
+    },
+    {
+        "date": "2026-12-29",
+        "time": "14:19",
+        "type": "SELL",
+        "entry": 25215.4,
+        "exit": 25173.65,
+        "reason": "ATR Target Hit (+39.0)",
+        "pnl": 41.75
     }
 ]
