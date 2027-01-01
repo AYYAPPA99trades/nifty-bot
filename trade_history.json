@@ -2374,5 +2374,23 @@
         "exit": 25136.35,
         "reason": "ATR Target Hit (+46.46)",
         "pnl": 51.4
+    },
+    {
+        "date": "2027-01-01",
+        "time": "12:06",
+        "type": "SELL",
+        "entry": 25274.7,
+        "exit": 25310.4,
+        "reason": "ATR Stop Loss (-32.76)",
+        "pnl": -35.7
+    },
+    {
+        "date": "2027-01-01",
+        "time": "14:44",
+        "type": "SELL",
+        "entry": 25267.9,
+        "exit": 25282.25,
+        "reason": "Opposite Trend Reversal Exit",
+        "pnl": -14.35
     }
 ]
